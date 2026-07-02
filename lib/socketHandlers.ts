@@ -26,13 +26,13 @@ function clamp(n: number, lo: number, hi: number): number {
 
 export function registerGameHandlers(io: IO) {
   io.on("connection", (socket: Sock) => {
-    socket.on("host:create", async ({ name, cultureSlug, questionCount }, cb) => {
+    socket.on("host:create", async ({ name, cultureSlug, questionCount, locale }, cb) => {
       try {
         const hostName = (name || "").trim();
         if (!hostName) return cb({ ok: false, error: "Please enter a name." });
 
         const count = clamp(questionCount, MIN_QUESTIONS, MAX_QUESTIONS);
-        const data = await getRandomQuestions(cultureSlug, count);
+        const data = await getRandomQuestions(cultureSlug, count, locale ?? "en");
         if (!data || data.questions.length === 0) {
           return cb({ ok: false, error: "That mythology has no questions yet." });
         }

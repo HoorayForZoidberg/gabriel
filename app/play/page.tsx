@@ -8,6 +8,7 @@ import { Timer } from "@/components/Timer";
 import { Scoreboard } from "@/components/Scoreboard";
 import { CultureGrid, type CultureOption } from "@/components/CultureGrid";
 import { useDisplayName } from "@/lib/useDisplayName";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import { getSocket } from "@/lib/socketClient";
 import type {
   GameOverPayload,
@@ -19,6 +20,7 @@ import type {
 type Phase = "menu" | "lobby" | "playing" | "reveal" | "over";
 
 export default function PlayPage() {
+  const { t, locale } = useTranslation();
   const [name, setName] = useDisplayName();
   const [myId, setMyId] = useState("");
   const [tab, setTab] = useState<"host" | "join">("host");
@@ -39,14 +41,14 @@ export default function PlayPage() {
   const roomCodeRef = useRef("");
 
   useEffect(() => {
-    fetch("/api/cultures")
+    fetch(`/api/cultures?lang=${locale}`)
       .then((r) => r.json())
       .then((data: CultureOption[]) => {
         setCultures(data);
         if (data.length) setSlug(data[0].slug);
       })
       .catch(() => {});
-  }, []);
+  }, [locale]);
 
   useEffect(() => {
     const socket = getSocket();
@@ -85,12 +87,12 @@ export default function PlayPage() {
   }, []);
 
   function hostGame() {
-    if (!name.trim()) return setError("Please enter your name.");
+    if (!name.trim()) return setError(t("play.enterName"));
     if (!slug) return;
     setError(null);
     getSocket().emit(
       "host:create",
-      { name: name.trim(), cultureSlug: slug, questionCount: count },
+      { name: name.trim(), cultureSlug: slug, questionCount: count, locale },
       (res) => {
         if (!res.ok) return setError(res.error);
         roomCodeRef.current = res.roomCode;
@@ -101,8 +103,8 @@ export default function PlayPage() {
   }
 
   function joinGame() {
-    if (!name.trim()) return setError("Please enter your name.");
-    if (!joinCode.trim()) return setError("Enter a room code.");
+    if (!name.trim()) return setError(t("play.enterName"));
+    if (!joinCode.trim()) return setError(t("play.enterRoomCode"));
     setError(null);
     getSocket().emit(
       "player:join",
@@ -141,13 +143,15 @@ export default function PlayPage() {
 
         {phase === "menu" && (
           <section>
-            <h1 className="mb-6 text-3xl font-bold">Play with friends</h1>
+            <h1 className="mb-6 text-3xl font-bold">{t("play.title")}</h1>
 
-            <label className="mb-2 block text-sm font-medium text-muted">Your name</label>
+            <label className="mb-2 block text-sm font-medium text-muted">
+              {t("play.yourName")}
+            </label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Loki"
+              placeholder={t("play.namePlaceholder")}
               maxLength={24}
               className="mb-6 w-full rounded-xl border border-card-border bg-card px-4 py-3 outline-none focus:border-accent"
             />
@@ -160,7 +164,7 @@ export default function PlayPage() {
                   tab === "host" ? "bg-accent text-[#1a1205]" : "bg-card border border-card-border text-muted"
                 }`}
               >
-                Host a game
+                {t("play.hostTab")}
               </button>
               <button
                 type="button"
@@ -169,18 +173,18 @@ export default function PlayPage() {
                   tab === "join" ? "bg-accent text-[#1a1205]" : "bg-card border border-card-border text-muted"
                 }`}
               >
-                Join a game
+                {t("play.joinTab")}
               </button>
             </div>
 
             {tab === "host" ? (
               <div>
                 <label className="mb-2 block text-sm font-medium text-muted">
-                  Choose a mythology
+                  {t("play.chooseMythology")}
                 </label>
                 <CultureGrid cultures={cultures} value={slug} onChange={setSlug} />
                 <label className="mb-2 mt-6 block text-sm font-medium text-muted">
-                  Number of questions: <span className="text-foreground">{count}</span>
+                  {t("play.numberOfQuestions")} <span className="text-foreground">{count}</span>
                 </label>
                 <input
                   type="range"
@@ -196,16 +200,18 @@ export default function PlayPage() {
                   disabled={!slug}
                   className="mt-8 w-full rounded-xl bg-accent px-6 py-3 text-lg font-bold text-[#1a1205] transition hover:brightness-110 disabled:opacity-50"
                 >
-                  Create room
+                  {t("play.createRoom")}
                 </button>
               </div>
             ) : (
               <div>
-                <label className="mb-2 block text-sm font-medium text-muted">Room code</label>
+                <label className="mb-2 block text-sm font-medium text-muted">
+                  {t("play.roomCode")}
+                </label>
                 <input
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                  placeholder="ABCD"
+                  placeholder={t("play.roomCodePlaceholder")}
                   maxLength={4}
                   className="mb-6 w-full rounded-xl border border-card-border bg-card px-4 py-3 text-center text-2xl font-bold tracking-[0.3em] uppercase outline-none focus:border-accent"
                 />
@@ -214,7 +220,7 @@ export default function PlayPage() {
                   onClick={joinGame}
                   className="w-full rounded-xl bg-accent px-6 py-3 text-lg font-bold text-[#1a1205] transition hover:brightness-110"
                 >
-                  Join room
+                  {t("play.joinRoom")}
                 </button>
               </div>
             )}
@@ -223,14 +229,16 @@ export default function PlayPage() {
 
         {phase === "lobby" && lobby && (
           <section className="text-center">
-            <h1 className="mb-2 text-2xl font-bold">{lobby.cultureName} mythology</h1>
-            <p className="text-muted">Share this room code with your friends:</p>
+            <h1 className="mb-2 text-2xl font-bold">
+              {t("common.cultureMythology", { name: lobby.cultureName })}
+            </h1>
+            <p className="text-muted">{t("play.shareCode")}</p>
             <div className="my-4 text-6xl font-extrabold tracking-[0.3em] text-accent">
               {lobby.roomCode}
             </div>
 
             <p className="mb-3 text-sm font-medium text-muted">
-              Players ({lobby.players.length})
+              {t("play.players", { count: lobby.players.length })}
             </p>
             <ul className="mx-auto mb-8 flex max-w-xs flex-col gap-2">
               {lobby.players.map((p) => (
@@ -240,7 +248,7 @@ export default function PlayPage() {
                 >
                   {p.name}
                   {p.id === lobby.hostId ? " 👑" : ""}
-                  {p.id === myId ? " (you)" : ""}
+                  {p.id === myId ? ` (${t("common.you")})` : ""}
                 </li>
               ))}
             </ul>
@@ -251,10 +259,10 @@ export default function PlayPage() {
                 onClick={startGame}
                 className="w-full rounded-xl bg-accent px-6 py-3 text-lg font-bold text-[#1a1205] transition hover:brightness-110"
               >
-                Start game ({lobby.questionCount} questions)
+                {t("play.startGame", { count: lobby.questionCount })}
               </button>
             ) : (
-              <p className="text-muted">Waiting for the host to start the game…</p>
+              <p className="text-muted">{t("play.waitingHost")}</p>
             )}
           </section>
         )}
@@ -275,9 +283,7 @@ export default function PlayPage() {
               onSelect={answer}
             />
             {selected !== null && (
-              <p className="mt-6 text-center text-muted">
-                Answer locked in — waiting for the others…
-              </p>
+              <p className="mt-6 text-center text-muted">{t("play.answerLocked")}</p>
             )}
           </section>
         )}
@@ -295,7 +301,7 @@ export default function PlayPage() {
             />
             <div className="mt-8">
               <h3 className="mb-3 text-center text-sm font-semibold uppercase tracking-wide text-muted">
-                Standings
+                {t("play.standings")}
               </h3>
               <Scoreboard entries={reveal.scoreboard} highlightId={myId} showDelta />
             </div>
@@ -304,8 +310,10 @@ export default function PlayPage() {
 
         {phase === "over" && finalBoard && (
           <section className="text-center">
-            <h1 className="mb-2 text-3xl font-bold">Final results 🏆</h1>
-            <p className="mb-6 text-muted">{lobby?.cultureName} mythology</p>
+            <h1 className="mb-2 text-3xl font-bold">{t("play.finalResults")}</h1>
+            <p className="mb-6 text-muted">
+              {t("common.cultureMythology", { name: lobby?.cultureName ?? "" })}
+            </p>
             <div className="mb-8 text-left">
               <Scoreboard entries={finalBoard.scoreboard} highlightId={myId} />
             </div>
@@ -315,13 +323,13 @@ export default function PlayPage() {
                 onClick={() => window.location.reload()}
                 className="rounded-xl bg-accent px-6 py-3 font-bold text-[#1a1205] transition hover:brightness-110"
               >
-                Play again
+                {t("play.playAgain")}
               </Link>
               <Link
                 href="/leaderboard"
                 className="rounded-xl border border-card-border bg-card px-6 py-3 font-semibold transition hover:border-accent"
               >
-                View leaderboard
+                {t("play.viewLeaderboard")}
               </Link>
             </div>
           </section>

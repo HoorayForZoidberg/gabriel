@@ -1,4 +1,7 @@
+"use client";
+
 import type { ScoreEntry } from "@/lib/types";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
@@ -11,6 +14,7 @@ export function Scoreboard({
   highlightId?: string;
   showDelta?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <ol className="flex flex-col gap-2">
       {entries.map((e, i) => {
@@ -28,7 +32,7 @@ export function Scoreboard({
               <span className="w-7 text-center text-lg">{MEDALS[i] ?? `${i + 1}.`}</span>
               <span className="font-medium">
                 {e.name}
-                {mine ? " (you)" : ""}
+                {mine ? ` (${t("common.you")})` : ""}
               </span>
               {showDelta && e.lastPoints > 0 && (
                 <span className="text-sm font-semibold text-emerald-400">

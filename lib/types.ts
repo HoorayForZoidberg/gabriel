@@ -65,7 +65,13 @@ export interface ServerToClientEvents {
 
 export interface ClientToServerEvents {
   "host:create": (
-    args: { name: string; cultureSlug: string; questionCount: number },
+    args: {
+      name: string;
+      cultureSlug: string;
+      questionCount: number;
+      /** Host's UI language; the whole room's questions use it. */
+      locale?: "en" | "fr" | "es";
+    },
     cb: (res: CreateResponse) => void,
   ) => void;
   "player:join": (

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Nav } from "@/components/Nav";
 import type { CultureOption } from "@/components/CultureGrid";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 interface ResultRow {
   id: number;
@@ -14,27 +15,30 @@ interface ResultRow {
 }
 
 export default function LeaderboardPage() {
+  const { t, locale } = useTranslation();
   const [cultures, setCultures] = useState<CultureOption[]>([]);
   const [filter, setFilter] = useState<string>(""); // "" = all
   const [rows, setRows] = useState<ResultRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/cultures")
+    fetch(`/api/cultures?lang=${locale}`)
       .then((r) => r.json())
       .then(setCultures)
       .catch(() => {});
-  }, []);
+  }, [locale]);
 
   useEffect(() => {
     setLoading(true);
-    const qs = filter ? `?culture=${filter}&limit=25` : "?limit=25";
+    const qs = filter
+      ? `?culture=${filter}&limit=25&lang=${locale}`
+      : `?limit=25&lang=${locale}`;
     fetch(`/api/results${qs}`)
       .then((r) => r.json())
       .then((data: ResultRow[]) => setRows(data))
       .catch(() => setRows([]))
       .finally(() => setLoading(false));
-  }, [filter]);
+  }, [filter, locale]);
 
   const tabClass = (active: boolean) =>
     `rounded-full px-4 py-1.5 text-sm font-medium transition ${
@@ -45,11 +49,11 @@ export default function LeaderboardPage() {
     <>
       <Nav />
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-10">
-        <h1 className="mb-6 text-3xl font-bold">🏆 Leaderboard</h1>
+        <h1 className="mb-6 text-3xl font-bold">{t("leaderboard.title")}</h1>
 
         <div className="mb-6 flex flex-wrap gap-2">
           <button type="button" className={tabClass(filter === "")} onClick={() => setFilter("")}>
-            All
+            {t("leaderboard.all")}
           </button>
           {cultures.map((c) => (
             <button
@@ -64,9 +68,9 @@ export default function LeaderboardPage() {
         </div>
 
         {loading ? (
-          <p className="text-muted">Loading…</p>
+          <p className="text-muted">{t("leaderboard.loading")}</p>
         ) : rows.length === 0 ? (
-          <p className="text-muted">No scores yet. Be the first to play!</p>
+          <p className="text-muted">{t("leaderboard.noScores")}</p>
         ) : (
           <ol className="flex flex-col gap-2">
             {rows.map((r, i) => (
@@ -81,7 +85,8 @@ export default function LeaderboardPage() {
                   <div>
                     <p className="font-medium">{r.displayName}</p>
                     <p className="text-xs text-muted">
-                      {r.culture.name} · {r.mode === "multi" ? "multiplayer" : "solo"}
+                      {r.culture.name} ·{" "}
+                      {r.mode === "multi" ? t("leaderboard.multiplayer") : t("leaderboard.solo")}
                     </p>
                   </div>
                 </div>

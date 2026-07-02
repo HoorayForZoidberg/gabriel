@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
+
 export interface CultureOption {
   id: number;
   name: string;
@@ -25,6 +27,7 @@ export function CultureGrid({
   value: string | null;
   onChange: (slug: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {cultures.map((c) => {
@@ -42,7 +45,9 @@ export function CultureGrid({
           >
             <span className="text-3xl">{ICONS[c.slug] ?? "✨"}</span>
             <span className="font-semibold">{c.name}</span>
-            <span className="text-xs text-muted">{c.questionCount} questions</span>
+            <span className="text-xs text-muted">
+              {t("common.questionsCount", { count: c.questionCount })}
+            </span>
           </button>
         );
       })}

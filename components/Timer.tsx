@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 export function Timer({ endsAt, durationMs }: { endsAt: number; durationMs: number }) {
+  const { t } = useTranslation();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -17,7 +19,7 @@ export function Timer({ endsAt, durationMs }: { endsAt: number; durationMs: numb
   return (
     <div className="w-full">
       <div className="mb-1 flex justify-between text-sm text-muted">
-        <span>Time left</span>
+        <span>{t("timer.timeLeft")}</span>
         <span className="tabular-nums">{seconds}s</span>
       </div>
       <div className="h-2.5 w-full overflow-hidden rounded-full bg-card-border">

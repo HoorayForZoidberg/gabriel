@@ -7,6 +7,7 @@ import { QuestionCard } from "@/components/QuestionCard";
 import { Timer } from "@/components/Timer";
 import { CultureGrid, type CultureOption } from "@/components/CultureGrid";
 import { useDisplayName } from "@/lib/useDisplayName";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 const DURATION_MS = 15_000;
 const REVEAL_MS = 2_200;
@@ -22,6 +23,7 @@ interface QuizQuestion {
 type Phase = "setup" | "playing" | "done";
 
 export default function SoloPage() {
+  const { t, locale } = useTranslation();
   const [cultures, setCultures] = useState<CultureOption[]>([]);
   const [slug, setSlug] = useState<string | null>(null);
   const [count, setCount] = useState(10);
@@ -43,14 +45,14 @@ export default function SoloPage() {
   const nextRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    fetch("/api/cultures")
+    fetch(`/api/cultures?lang=${locale}`)
       .then((r) => r.json())
       .then((data: CultureOption[]) => {
         setCultures(data);
         if (data.length) setSlug(data[0].slug);
       })
-      .catch(() => setError("Could not load mythologies."));
-  }, []);
+      .catch(() => setError(t("solo.couldNotLoad")));
+  }, [locale, t]);
 
   const clearTimers = () => {
     if (autoRef.current) clearTimeout(autoRef.current);
@@ -131,13 +133,13 @@ export default function SoloPage() {
   async function startGame() {
     if (!slug) return;
     if (!name.trim()) {
-      setError("Please enter your name first.");
+      setError(t("solo.enterNameFirst"));
       return;
     }
     setError(null);
     setLoading(true);
     try {
-      const res = await fetch(`/api/quiz?culture=${slug}&count=${count}`);
+      const res = await fetch(`/api/quiz?culture=${slug}&count=${count}&lang=${locale}`);
       if (!res.ok) throw new Error();
       const data = await res.json();
       setQuestions(data.questions);
@@ -146,7 +148,7 @@ export default function SoloPage() {
       setCorrectCount(0);
       setPhase("playing");
     } catch {
-      setError("Could not start the quiz. Try again.");
+      setError(t("solo.couldNotStart"));
     } finally {
       setLoading(false);
     }
@@ -165,24 +167,26 @@ export default function SoloPage() {
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-10">
         {phase === "setup" && (
           <section>
-            <h1 className="mb-6 text-3xl font-bold">Solo practice</h1>
+            <h1 className="mb-6 text-3xl font-bold">{t("solo.title")}</h1>
 
-            <label className="mb-2 block text-sm font-medium text-muted">Your name</label>
+            <label className="mb-2 block text-sm font-medium text-muted">
+              {t("solo.yourName")}
+            </label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Athena"
+              placeholder={t("solo.namePlaceholder")}
               maxLength={24}
               className="mb-6 w-full rounded-xl border border-card-border bg-card px-4 py-3 outline-none focus:border-accent"
             />
 
             <label className="mb-2 block text-sm font-medium text-muted">
-              Choose a mythology
+              {t("solo.chooseMythology")}
             </label>
             <CultureGrid cultures={cultures} value={slug} onChange={setSlug} />
 
             <label className="mb-2 mt-6 block text-sm font-medium text-muted">
-              Number of questions: <span className="text-foreground">{count}</span>
+              {t("solo.numberOfQuestions")} <span className="text-foreground">{count}</span>
             </label>
             <input
               type="range"
@@ -201,7 +205,7 @@ export default function SoloPage() {
               disabled={loading || !slug}
               className="mt-8 w-full rounded-xl bg-accent px-6 py-3 text-lg font-bold text-[#1a1205] transition hover:brightness-110 disabled:opacity-50"
             >
-              {loading ? "Loading…" : "Start quiz"}
+              {loading ? t("common.loading") : t("solo.startQuiz")}
             </button>
           </section>
         )}
@@ -209,8 +213,12 @@ export default function SoloPage() {
         {phase === "playing" && questions[qIndex] && (
           <section>
             <div className="mb-6 flex items-center justify-between">
-              <span className="text-sm text-muted">{currentCulture?.name} mythology</span>
-              <span className="font-semibold text-accent">Score: {score}</span>
+              <span className="text-sm text-muted">
+                {t("common.cultureMythology", { name: currentCulture?.name ?? "" })}
+              </span>
+              <span className="font-semibold text-accent">
+                {t("solo.score")} {score}
+              </span>
             </div>
             <div className="mb-6">
               <Timer endsAt={endsAt} durationMs={DURATION_MS} />
@@ -230,9 +238,10 @@ export default function SoloPage() {
 
         {phase === "done" && (
           <section className="text-center">
-            <h1 className="mb-2 text-3xl font-bold">Quiz complete! 🎉</h1>
+            <h1 className="mb-2 text-3xl font-bold">{t("solo.complete")}</h1>
             <p className="text-muted">
-              {currentCulture?.name} mythology — {correctCount} / {questions.length} correct
+              {t("common.cultureMythology", { name: currentCulture?.name ?? "" })} —{" "}
+              {t("solo.correctCount", { correct: correctCount, total: questions.length })}
             </p>
             <div className="my-8 text-6xl font-extrabold text-accent">{score}</div>
             <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -241,13 +250,13 @@ export default function SoloPage() {
                 onClick={reset}
                 className="rounded-xl bg-accent px-6 py-3 font-bold text-[#1a1205] transition hover:brightness-110"
               >
-                Play again
+                {t("solo.playAgain")}
               </button>
               <Link
                 href="/leaderboard"
                 className="rounded-xl border border-card-border bg-card px-6 py-3 font-semibold transition hover:border-accent"
               >
-                View leaderboard
+                {t("solo.viewLeaderboard")}
               </Link>
             </div>
           </section>

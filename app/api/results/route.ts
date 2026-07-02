@@ -1,15 +1,19 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n";
+import { localizeCultureName } from "@/lib/i18n/localize";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/results?culture=greek&limit=10  -> leaderboard (optionally by culture)
+// GET /api/results?culture=greek&limit=10&lang=fr  -> leaderboard (optionally by culture)
 export async function GET(req: NextRequest) {
   const slug = req.nextUrl.searchParams.get("culture");
   const limitParam = Number(req.nextUrl.searchParams.get("limit") ?? "10");
   const limit = Number.isFinite(limitParam)
     ? Math.max(1, Math.min(50, Math.round(limitParam)))
     : 10;
+  const langParam = req.nextUrl.searchParams.get("lang");
+  const locale = isLocale(langParam) ? langParam : DEFAULT_LOCALE;
 
   const results = await prisma.gameResult.findMany({
     where: slug ? { culture: { slug } } : undefined,
@@ -21,11 +25,19 @@ export async function GET(req: NextRequest) {
       score: true,
       mode: true,
       createdAt: true,
-      culture: { select: { name: true, slug: true } },
+      culture: { select: { name: true, slug: true, translations: true } },
     },
   });
 
-  return NextResponse.json(results);
+  return NextResponse.json(
+    results.map((r) => ({
+      ...r,
+      culture: {
+        name: localizeCultureName(r.culture.name, r.culture.translations, locale),
+        slug: r.culture.slug,
+      },
+    })),
+  );
 }
 
 // POST /api/results  { displayName, cultureSlug, score, mode }

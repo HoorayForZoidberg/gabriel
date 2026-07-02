@@ -1,6 +1,12 @@
+"use client";
+
 import Link from "next/link";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 export function Nav() {
+  const { t } = useTranslation();
+
   return (
     <header className="border-b border-card-border/60">
       <nav className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4">
@@ -12,14 +18,15 @@ export function Nav() {
         </Link>
         <div className="flex items-center gap-4 text-sm text-muted">
           <Link href="/solo" className="transition hover:text-foreground">
-            Solo
+            {t("nav.solo")}
           </Link>
           <Link href="/play" className="transition hover:text-foreground">
-            Play with friends
+            {t("nav.play")}
           </Link>
           <Link href="/leaderboard" className="transition hover:text-foreground">
-            Leaderboard
+            {t("nav.leaderboard")}
           </Link>
+          <LanguageSwitcher />
         </div>
       </nav>
     </header>

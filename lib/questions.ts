@@ -1,5 +1,7 @@
 import { prisma } from "./prisma";
 import { shuffle, shuffleOptions } from "./shuffle";
+import { localizeCultureName, localizeQuestion } from "./i18n/localize";
+import type { Locale } from "./i18n";
 
 export interface QuizQuestion {
   id: number;
@@ -20,6 +22,7 @@ export interface QuizSet {
 export async function getRandomQuestions(
   cultureSlug: string,
   count: number,
+  locale: Locale = "en",
 ): Promise<QuizSet | null> {
   const culture = await prisma.culture.findUnique({
     where: { slug: cultureSlug },
@@ -29,12 +32,19 @@ export async function getRandomQuestions(
 
   const picked = shuffle(culture.questions).slice(0, count);
   const questions: QuizQuestion[] = picked.map((q) => {
-    const { options, correctIndex } = shuffleOptions(q.options, q.correctIndex);
-    return { id: q.id, text: q.text, options, correctIndex };
+    // Swap in the localized text/options before shuffling so correctIndex
+    // still tracks the right (translated) choice.
+    const localized = localizeQuestion(q.text, q.options, q.translations, locale);
+    const { options, correctIndex } = shuffleOptions(localized.options, q.correctIndex);
+    return { id: q.id, text: localized.text, options, correctIndex };
   });
 
   return {
-    culture: { id: culture.id, name: culture.name, slug: culture.slug },
+    culture: {
+      id: culture.id,
+      name: localizeCultureName(culture.name, culture.translations, locale),
+      slug: culture.slug,
+    },
     questions,
   };
 }

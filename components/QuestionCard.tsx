@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
+
 // Kahoot-style option colors.
 const OPTION_STYLES = [
   "bg-rose-600/90 hover:bg-rose-500",
@@ -28,12 +30,13 @@ export function QuestionCard({
   correctIndex?: number | null; // when provided, the answer is revealed
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   const revealed = correctIndex !== null && correctIndex !== undefined;
 
   return (
     <div className="w-full">
       <p className="mb-2 text-center text-sm font-medium uppercase tracking-wide text-muted">
-        Question {index + 1} of {total}
+        {t("question.progress", { index: index + 1, total })}
       </p>
       <h2 className="mb-6 text-center text-2xl font-semibold leading-snug sm:text-3xl">
         {text}

@@ -12,12 +12,15 @@ datasource db {
 }
 
 model Culture {
-  id        Int          @id @default(autoincrement())
-  name      String
-  slug      String       @unique
-  questions Question[]
-  results   GameResult[]
-  createdAt DateTime     @default(now())
+  id           Int          @id @default(autoincrement())
+  name         String
+  slug         String       @unique
+  // Localized names keyed by locale, e.g. { "fr": { "name": "Grecque" } }.
+  // English lives in `name`; missing locales fall back to it.
+  translations Json?
+  questions    Question[]
+  results      GameResult[]
+  createdAt    DateTime     @default(now())
 }
 
 model Question {
@@ -28,6 +31,11 @@ model Question {
   options      String[] // exactly 4 choices
   correctIndex Int // 0-3, index into options
   difficulty   String?  @default("medium")
+  // Localized text/options keyed by locale, e.g.
+  // { "fr": { "text": "...", "options": [...] } }. Option order matches the
+  // English `options` so `correctIndex` stays valid. Missing locales fall back
+  // to English.
+  translations Json?
   createdAt    DateTime @default(now())
 
   @@index([cultureId])
